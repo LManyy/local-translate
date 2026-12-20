@@ -1,0 +1,24 @@
+[Unit]
+Description=Hunyuan Local Translation Gateway (HY-MT1.5-1.8B Vulkan)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/bin/hy/hy-gateway
+Environment=HY_HOME=%h/bin/hy
+Environment=HY_HOST=127.0.0.1
+Environment=HY_PORT=8787
+Environment=HY_BACKEND_PORT=18080
+Environment=HY_DEFAULT_MODEL=q4
+Environment=HY_SLOTS=4
+Environment=HY_CTX_PER_SLOT=2048
+Environment=HY_IDLE_TIMEOUT=1800
+Environment=HY_CPU_THREADS=4
+Environment=PYTHONDONTWRITEBYTECODE=1
+KillMode=mixed
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=35
+
+[Install]
+WantedBy=default.target

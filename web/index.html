@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>本地翻译控制台 · HY-MT1.5-1.8B</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-grad-1: rgba(56, 189, 248, 0.13);
+      --bg-grad-2: rgba(16, 185, 129, 0.12);
+      --surface: rgba(17, 24, 39, 0.88);
+      --surface-solid: #111827;
+      --surface-2: #182235;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-focus: #60a5fa;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --pane-left: #38bdf8;
+      --pane-left-bg: rgba(56, 189, 248, 0.12);
+      --pane-left-btn: linear-gradient(135deg, #0ea5e9, #3b82f6);
+      --pane-right: #10b981;
+      --pane-right-bg: rgba(16, 185, 129, 0.12);
+      --pane-right-btn: linear-gradient(135deg, #10b981, #059669);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-grad-1: rgba(14, 165, 233, 0.10);
+      --bg-grad-2: rgba(16, 185, 129, 0.10);
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --surface-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-focus: #2563eb;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --pane-left: #0284c7;
+      --pane-left-bg: rgba(2, 132, 199, 0.10);
+      --pane-left-btn: linear-gradient(135deg, #0284c7, #2563eb);
+      --pane-right: #059669;
+      --pane-right-bg: rgba(5, 150, 105, 0.10);
+      --pane-right-btn: linear-gradient(135deg, #10b981, #047857);
+      --ok: #059669;
+      --warn: #d97706;
+      --err: #dc2626;
+      --shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(900px 420px at 10% -10%, var(--bg-grad-1), transparent 60%),
+        radial-gradient(900px 420px at 90% -10%, var(--bg-grad-2), transparent 60%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 22px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--pane-left), var(--pane-right));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(14, 165, 233, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand .subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .segmented button.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.28);
+    }
+
+    .segmented button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-focus);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-ready {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .btn-danger {
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--err);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: var(--err);
+    }
+
+    /* 状态指标条 */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .metric-val {
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--mono);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot.ready { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.loading { background: var(--warn); animation: pulse 1s infinite; }
+    .dot.unloaded { background: #64748b; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* 双翻译器主区域 */
+    .translators {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .pane {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pane::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      pointer-events: none;
+    }
+
+    .pane-left::before { background: var(--pane-left); }
+    .pane-right::before { background: var(--pane-right); }
+
+    .pane-left.focused {
+      border-color: var(--pane-left);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16), var(--shadow);
+    }
+
+    .pane-right.focused {
+      border-color: var(--pane-right);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16), var(--shadow);
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pane-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .lang-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      letter-spacing: 0.3px;
+    }
+
+    .pane-left .lang-pill {
+      background: var(--pane-left-bg);
+      color: var(--pane-left);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .pane-right .lang-pill {
+      background: var(--pane-right-bg);
+      color: var(--pane-right);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .lang-select {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .pane-left .lang-select:focus { border-color: var(--pane-left); }
+    .pane-right .lang-select:focus { border-color: var(--pane-right); }
+
+    .pane-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pane-left .btn-run {
+      background: var(--pane-left-btn);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .pane-right .btn-run {
+      background: var(--pane-right-btn);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    textarea.input-box {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 12px 14px;
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .pane-left textarea.input-box:focus { border-color: var(--pane-left); }
+    .pane-right textarea.input-box:focus { border-color: var(--pane-right); }
+
+    .output-wrap {
+      position: relative;
+    }
+
+    .output-box {
+      min-height: 150px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      padding: 12px 84px 12px 14px;
+      font-size: 15px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .output-box.empty {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .btn-copy-float {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+      opacity: 0.92;
+    }
+
+    .btn-copy-float:hover:not(:disabled) {
+      border-color: var(--border-focus);
+      opacity: 1;
+    }
+
+    .btn-copy-float.copied {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .btn-copy-float:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .pane-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 快捷键提示与闲时设置 */
+    .shortcut-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kbd-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    kbd {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .idle-cfg {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .idle-cfg input {
+      width: 68px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* 历史流水 */
+    .history-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .history-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: 62px 86px 48px 1fr 1fr 110px;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .history-item:hover {
+      border-color: var(--border-focus);
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 二次确认弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-focus);
+      color: var(--text);
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1024px) {
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .translators { grid-template-columns: 1fr; }
+      .history-item { grid-template-columns: 56px 76px 44px 1fr; }
+      .history-item .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-label="中英互译图标">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 5h8M7 3v2M5 5c.4 2.7 1.8 5 4.2 6.8M9.4 5c-.7 2.8-2.4 5.2-5.2 6.8" />
+            <path d="M14 19l3.2-8.5L20.5 19M15.1 16.2h4.3" />
+            <path d="M14.5 6h5m0 0-2-2m2 2-2 2" />
+            <path d="M9.5 18h-5m0 0 2-2m-2 2 2 2" />
+          </svg>
+        </div>
+        <div>
+          <h1>本地翻译控制台</h1>
+          <div class="subtitle">HY-MT1.5-1.8B · RX 5600 XT Vulkan · 用时加载 / 闲时自动卸载</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="模型切换">
+          <button id="btnModelQ4" class="active" onclick="requestSwitchModel('q4')" title="立即切换并加载 Q4_K_M (Alt+1)">Q4_K_M</button>
+          <button id="btnModelQ8" onclick="requestSwitchModel('q8')" title="立即切换并加载 Q8_0 (Alt+2)">Q8_0</button>
+        </div>
+        <button id="btnWarmup" class="btn btn-primary" onclick="warmupCurrent()">预热加载</button>
+        <button id="btnUnload" class="btn btn-danger" onclick="unloadModel()">立即卸载</button>
+        <button id="btnTheme" class="btn" onclick="toggleTheme()" title="切换明暗主题">主题</button>
+      </div>
+    </header>
+
+    <!-- 实时状态看板 -->
+    <section class="metrics">
+      <div class="metric-card">
+        <span class="metric-label">模型状态</span>
+        <span class="metric-val"><span id="stDot" class="dot unloaded"></span><span id="stState">--</span></span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">当前已加载 / 默认</span>
+        <span class="metric-val" id="stModel">--</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">显卡显存 (MiB)</span>
+        <span class="metric-val" id="stVram">--</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">在途 / 排队 / 槽位</span>
+        <span class="metric-val" id="stQueue">--</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">累计完成 / 下一序列号</span>
+        <span class="metric-val" id="stSeq">--</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">闲时卸载倒计时</span>
+        <span class="metric-val" id="stUnload">--</span>
+      </div>
+    </section>
+
+    <!-- 并列双翻译器 -->
+    <main class="translators">
+      <!-- 左侧：默认 英 -> 中（天蓝色系） -->
+      <section class="pane pane-left" id="paneLeft">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span class="lang-pill" id="pillLeft">英 → 中</span>
+            <select id="langLeft" class="lang-select" aria-label="左侧目标语言" onchange="onLangChange('left')"></select>
+          </div>
+          <div class="pane-actions">
+            <button class="btn" onclick="clearPane('left')" title="清空 (Esc)">清空</button>
+            <button class="btn btn-run" id="btnRunLeft" onclick="runTranslate('left')">翻译</button>
+          </div>
+        </div>
+        <textarea
+          id="inLeft"
+          class="input-box"
+          placeholder="输入待翻译文本（默认英译中），按 Enter 翻译，Shift+Enter 换行，Tab 切换至右侧..."
+          spellcheck="false"
+        ></textarea>
+        <div class="output-wrap">
+          <div id="outLeft" class="output-box empty">译文将显示在此处...</div>
+          <button id="copyLeft" class="btn-copy-float" onclick="copyOutput('left')" disabled title="复制译文 (Alt+C)">复制</button>
+        </div>
+        <div class="pane-footer">
+          <span class="stat-badge" id="metaLeft">就绪 · 等待输入</span>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" id="batchLeft" /> 按行批量
+          </label>
+        </div>
+      </section>
+
+      <!-- 右侧：默认 中 -> 英（翡翠绿色系） -->
+      <section class="pane pane-right" id="paneRight">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span class="lang-pill" id="pillRight">中 → 英</span>
+            <select id="langRight" class="lang-select" aria-label="右侧目标语言" onchange="onLangChange('right')"></select>
+          </div>
+          <div class="pane-actions">
+            <button class="btn" onclick="clearPane('right')" title="清空 (Esc)">清空</button>
+            <button class="btn btn-run" id="btnRunRight" onclick="runTranslate('right')">翻译</button>
+          </div>
+        </div>
+        <textarea
+          id="inRight"
+          class="input-box"
+          placeholder="输入待翻译文本（默认中译英），按 Enter 翻译，Shift+Enter 换行，Tab 切换至左侧..."
+          spellcheck="false"
+        ></textarea>
+        <div class="output-wrap">
+          <div id="outRight" class="output-box empty">Translation will appear here...</div>
+          <button id="copyRight" class="btn-copy-float" onclick="copyOutput('right')" disabled title="复制译文 (Alt+C)">复制</button>
+        </div>
+        <div class="pane-footer">
+          <span class="stat-badge" id="metaRight">就绪 · 等待输入</span>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" id="batchRight" /> 按行批量
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <!-- 快捷键说明与闲时策略设置 -->
+    <section class="shortcut-bar">
+      <div class="kbd-group">
+        <span><kbd>Enter</kbd> 翻译</span>
+        <span><kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
+        <span><kbd>Tab</kbd> 切换左右输入框</span>
+        <span><kbd>Esc</kbd> 清空当前栏</span>
+        <span><kbd>Alt</kbd>+<kbd>1/2</kbd> 切换 Q4/Q8</span>
+        <span><kbd>Alt</kbd>+<kbd>C</kbd> 复制当前译文</span>
+      </div>
+      <div class="idle-cfg">
+        <span>闲时卸载(分):</span>
+        <input id="idleInput" type="number" min="0" max="1440" value="30" />
+        <button class="btn" onclick="saveIdleTimeout()">应用</button>
+      </div>
+    </section>
+
+    <!-- 最近翻译流水 -->
+    <section class="history-panel">
+      <div class="history-header">
+        <h2>最近翻译记录（点击行复制译文）</h2>
+        <button class="btn" onclick="clearHistory()">清空记录</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <div style="font-size:12px;color:var(--text-muted);padding:6px 2px;">暂无翻译记录</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 模型切换二次确认弹窗 -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h3 id="confirmTitle" class="modal-title">确认切换模型</h3>
+      <p id="confirmDesc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeConfirmModal(false)">取消</button>
+        <button id="btnConfirmOk" class="btn btn-primary" onclick="closeConfirmModal(true)">确认并立即加载</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const LANGUAGE_OPTIONS = [
+      { code: "zh", label: "目标：中文", short: "中" },
+      { code: "en", label: "目标：英语", short: "英" },
+      { code: "zh-tw", label: "目标：繁体中文", short: "繁中" },
+      { code: "ja", label: "目标：日语", short: "日" },
+      { code: "ko", label: "目标：韩语", short: "韩" },
+      { code: "fr", label: "目标：法语", short: "法" },
+      { code: "de", label: "目标：德语", short: "德" },
+      { code: "es", label: "目标：西班牙语", short: "西" },
+      { code: "ru", label: "目标：俄语", short: "俄" },
+      { code: "pt", label: "目标：葡萄牙语", short: "葡" },
+      { code: "it", label: "目标：意大利语", short: "意" }
+    ];
+
+    const MODEL_NAMES = { q4: "Q4_K_M", q8: "Q8_0" };
+
+    let selectedModel = "q4";
+    let modelInitialized = false;
+    let activePane = "left";
+    let historyItems = [];
+    let idleInputDirty = false;
+    let isSwitchingModel = false;
+    let isUnloading = false;
+    let statusReqSeq = 0;
+    let lastStatus = { state: "unloaded", current_model: null, default_model: "q4" };
+    let pendingSwitchResolve = null;
+
+    const panes = {
+      left: {
+        paneEl: document.getElementById("paneLeft"),
+        pillEl: document.getElementById("pillLeft"),
+        langEl: document.getElementById("langLeft"),
+        inEl: document.getElementById("inLeft"),
+        outEl: document.getElementById("outLeft"),
+        copyEl: document.getElementById("copyLeft"),
+        metaEl: document.getElementById("metaLeft"),
+        btnEl: document.getElementById("btnRunLeft"),
+        batchEl: document.getElementById("batchLeft"),
+        defaultLang: "zh",
+        defaultPill: "英 → 中",
+        placeholder: "译文将显示在此处...",
+        inFlight: false,
+        reqVersion: 0,
+        plainOutput: ""
+      },
+      right: {
+        paneEl: document.getElementById("paneRight"),
+        pillEl: document.getElementById("pillRight"),
+        langEl: document.getElementById("langRight"),
+        inEl: document.getElementById("inRight"),
+        outEl: document.getElementById("outRight"),
+        copyEl: document.getElementById("copyRight"),
+        metaEl: document.getElementById("metaRight"),
+        btnEl: document.getElementById("btnRunRight"),
+        batchEl: document.getElementById("batchRight"),
+        defaultLang: "en",
+        defaultPill: "中 → 英",
+        placeholder: "Translation will appear here...",
+        inFlight: false,
+        reqVersion: 0,
+        plainOutput: ""
+      }
+    };
+
+    function initLanguageSelects() {
+      Object.entries(panes).forEach(([key, p]) => {
+        p.langEl.innerHTML = "";
+        LANGUAGE_OPTIONS.forEach(opt => {
+          const el = document.createElement("option");
+          el.value = opt.code;
+          el.textContent = opt.label;
+          p.langEl.appendChild(el);
+        });
+        p.langEl.value = p.defaultLang;
+        onLangChange(key);
+      });
+    }
+
+    function onLangChange(key) {
+      const p = panes[key];
+      p.reqVersion += 1;
+      const code = p.langEl.value;
+      const opt = LANGUAGE_OPTIONS.find(o => o.code === code);
+      if (key === "left" && code === "zh") {
+        p.pillEl.textContent = "英 → 中";
+      } else if (key === "right" && code === "en") {
+        p.pillEl.textContent = "中 → 英";
+      } else {
+        p.pillEl.textContent = `自动 → ${opt ? opt.short : code}`;
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const next = cur === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("hy_theme", next);
+      } catch {}
+    }
+
+    (function initTheme() {
+      try {
+        const saved = localStorage.getItem("hy_theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch {}
+    })();
+
+    function setFocusedPane(key) {
+      activePane = key;
+      Object.entries(panes).forEach(([k, p]) => {
+        p.paneEl.classList.toggle("focused", k === key);
+      });
+    }
+
+    function syncControlButtons() {
+      const btnQ4 = document.getElementById("btnModelQ4");
+      const btnQ8 = document.getElementById("btnModelQ8");
+      const btnWarmup = document.getElementById("btnWarmup");
+      const btnUnload = document.getElementById("btnUnload");
+
+      btnQ4.classList.toggle("active", selectedModel === "q4");
+      btnQ8.classList.toggle("active", selectedModel === "q8");
+
+      const busy = isSwitchingModel || isUnloading || lastStatus.state === "loading";
+      btnQ4.disabled = busy;
+      btnQ8.disabled = busy;
+
+      const alreadyLoaded = lastStatus.state === "ready" && lastStatus.current_model === selectedModel;
+      if (busy) {
+        btnWarmup.disabled = true;
+        btnWarmup.className = "btn btn-primary";
+        btnWarmup.textContent = isUnloading ? "卸载中..." : "加载中...";
+      } else if (alreadyLoaded) {
+        btnWarmup.disabled = true;
+        btnWarmup.className = "btn btn-ready";
+        btnWarmup.textContent = "已就绪";
+      } else {
+        btnWarmup.disabled = false;
+        btnWarmup.className = "btn btn-primary";
+        btnWarmup.textContent = "预热加载";
+      }
+
+      btnUnload.disabled = busy || lastStatus.state === "unloaded";
+    }
+
+    function openConfirmModal(title, desc) {
+      if (pendingSwitchResolve) {
+        return Promise.resolve(false);
+      }
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmDesc").textContent = desc;
+      document.getElementById("confirmModal").classList.add("open");
+      document.getElementById("btnConfirmOk").focus();
+      return new Promise(resolve => {
+        pendingSwitchResolve = resolve;
+      });
+    }
+
+    function closeConfirmModal(confirmed) {
+      const modal = document.getElementById("confirmModal");
+      if (!modal.classList.contains("open")) return;
+      modal.classList.remove("open");
+      if (pendingSwitchResolve) {
+        const fn = pendingSwitchResolve;
+        pendingSwitchResolve = null;
+        fn(confirmed);
+      }
+      panes[activePane].inEl.focus();
+    }
+
+    async function requestSwitchModel(targetModel) {
+      if (isSwitchingModel || lastStatus.state === "loading") {
+        showToast("模型正在加载中，请稍候");
+        return;
+      }
+
+      // 防止不必要的重复加载：已是当前选中且已就绪则直接忽略
+      if (targetModel === selectedModel && lastStatus.state === "ready" && lastStatus.current_model === targetModel) {
+        showToast(`${MODEL_NAMES[targetModel]} 已在显存中就绪，无需重复加载`);
+        return;
+      }
+      if (targetModel === selectedModel && lastStatus.state === "unloaded") {
+        return;
+      }
+
+      const curDesc = lastStatus.state === "ready" && lastStatus.current_model
+        ? `当前显存已加载 ${MODEL_NAMES[lastStatus.current_model]}，确认立即切换并加载 ${MODEL_NAMES[targetModel]} 吗？切换期间会安全等待在途请求完成，避免拖慢后续 API 调用。`
+        : `当前模型处于休眠状态，确认将默认模型切换为 ${MODEL_NAMES[targetModel]} 并立即加载至显存吗？`;
+
+      const ok = await openConfirmModal(`切换至 ${MODEL_NAMES[targetModel]}`, curDesc);
+      if (!ok) return;
+
+      const prevModel = selectedModel;
+      selectedModel = targetModel;
+      isSwitchingModel = true;
+      syncControlButtons();
+
+      try {
+        const cfgRes = await fetch("/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ default_model: targetModel })
+        });
+        if (!cfgRes.ok) {
+          const errData = await cfgRes.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${cfgRes.status}`);
+        }
+
+        const warmRes = await fetch("/warmup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: targetModel, wait: true })
+        });
+        const warmData = await warmRes.json();
+        if (!warmRes.ok) throw new Error(warmData.error || `HTTP ${warmRes.status}`);
+
+        if (warmData.already_loaded) {
+          showToast(`${MODEL_NAMES[targetModel]} 已就绪，无需重新加载`);
+        } else {
+          showToast(`已切换并加载 ${MODEL_NAMES[targetModel]} (${warmData.load_ms} ms)`);
+        }
+      } catch (err) {
+        selectedModel = prevModel;
+        showToast(`切换加载失败: ${err.message}`);
+      } finally {
+        isSwitchingModel = false;
+        syncControlButtons();
+        await refreshStatus();
+      }
+    }
+
+    async function warmupCurrent() {
+      if (isSwitchingModel || isUnloading || lastStatus.state === "loading") return;
+      if (lastStatus.state === "ready" && lastStatus.current_model === selectedModel) {
+        showToast(`${MODEL_NAMES[selectedModel]} 已就绪，无需重复加载`);
+        return;
+      }
+
+      isSwitchingModel = true;
+      syncControlButtons();
+      try {
+        const res = await fetch("/warmup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: selectedModel, wait: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.already_loaded) {
+          showToast(`${MODEL_NAMES[data.model]} 已在显存中就绪`);
+        } else {
+          showToast(`模型 ${MODEL_NAMES[data.model]} 已就绪 (${data.load_ms} ms)`);
+        }
+      } catch (err) {
+        showToast(`预热失败: ${err.message}`);
+      } finally {
+        isSwitchingModel = false;
+        syncControlButtons();
+        await refreshStatus();
+      }
+    }
+
+    async function unloadModel() {
+      if (isSwitchingModel || isUnloading || lastStatus.state === "loading") return;
+      isUnloading = true;
+      syncControlButtons();
+      try {
+        const res = await fetch("/unload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ force: false })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        showToast("已卸载模型并释放显存");
+      } catch (err) {
+        showToast(`卸载失败: ${err.message}`);
+      } finally {
+        isUnloading = false;
+        syncControlButtons();
+        await refreshStatus();
+      }
+    }
+
+    async function saveIdleTimeout() {
+      const raw = document.getElementById("idleInput").value.trim();
+      if (!/^\d+$/.test(raw)) {
+        showToast("请输入 0~1440 之间的整数分钟数（0 表示禁用）");
+        return;
+      }
+      const mins = Number(raw);
+      if (!Number.isInteger(mins) || mins < 0 || mins > 1440) {
+        showToast("请输入 0~1440 之间的整数分钟数（0 表示禁用）");
+        return;
+      }
+      const secs = mins * 60;
+      try {
+        const res = await fetch("/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idle_timeout_seconds: secs })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        idleInputDirty = false;
+        showToast(mins === 0 ? "已关闭闲时自动卸载" : `闲时自动卸载已设为 ${mins} 分钟`);
+        await refreshStatus();
+      } catch (err) {
+        showToast(`保存失败: ${err.message}`);
+      }
+    }
+
+    async function runTranslate(key) {
+      const p = panes[key];
+      if (p.inFlight) {
+        showToast("当前翻译栏正在处理中，请稍候");
+        return;
+      }
+      if (isSwitchingModel || isUnloading) {
+        showToast("模型正在切换或卸载，请稍候");
+        return;
+      }
+      const text = p.inEl.value;
+      if (!text.trim()) {
+        showToast("请输入待翻译文本");
+        return;
+      }
+
+      const ver = ++p.reqVersion;
+      const targetLang = p.langEl.value;
+      const dirLabel = p.pillEl.textContent;
+      const reqModel = selectedModel;
+
+      p.inFlight = true;
+      p.plainOutput = "";
+      p.copyEl.disabled = true;
+      p.btnEl.disabled = true;
+      p.btnEl.textContent = "翻译中...";
+      p.metaEl.textContent = `正在调用 ${MODEL_NAMES[reqModel]} 翻译...`;
+
+      try {
+        if (p.batchEl.checked) {
+          const lines = text.split(/\r?\n/);
+          const items = lines.map((line, idx) => ({ id: String(idx + 1), text: line }));
+          const res = await fetch("/translate/batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items, target_lang: targetLang, model: reqModel })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          if (ver !== p.reqVersion) return;
+
+          const outLines = data.results.map(r =>
+            r.status === "ok" ? `[#${r.seq}] ${r.translation}` : `[#${r.seq} ERROR] ${r.error}`
+          );
+          const okTranslations = data.results
+            .filter(r => r.status === "ok")
+            .map(r => r.translation);
+
+          p.outEl.textContent = outLines.join("\n");
+          p.outEl.classList.remove("empty");
+          p.plainOutput = okTranslations.join("\n");
+          p.copyEl.disabled = okTranslations.length === 0;
+
+          const seqRange = data.results.length
+            ? `#${data.results[0].seq}~#${data.results[data.results.length - 1].seq}`
+            : "-";
+          p.metaEl.textContent = `批量 ${seqRange} · ${MODEL_NAMES[data.model]} · 成功 ${data.succeeded}/${data.total} · ${data.total_ms} ms`;
+
+          data.results
+            .filter(r => r.status === "ok" && String(r.translation || "").trim())
+            .slice(0, 5)
+            .forEach(r => {
+              pushHistory({
+                seq: r.seq,
+                dir: dirLabel,
+                model: r.model,
+                src: lines[r.index] || "",
+                dst: r.translation,
+                ms: `${r.infer_ms}ms`
+              });
+            });
+        } else {
+          const res = await fetch("/translate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, target_lang: targetLang, model: reqModel })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          if (ver !== p.reqVersion) return;
+
+          p.outEl.textContent = data.translation;
+          p.outEl.classList.remove("empty");
+          p.plainOutput = data.translation;
+          p.copyEl.disabled = !String(data.translation || "").length;
+
+          const loadInfo = data.load_ms > 0 ? `加载 ${data.load_ms}ms · ` : "";
+          p.metaEl.textContent = `#${data.seq} · ${MODEL_NAMES[data.model]} · ${loadInfo}推理 ${data.infer_ms}ms · ${data.tokens_per_sec} tok/s`;
+
+          pushHistory({
+            seq: data.seq,
+            dir: dirLabel,
+            model: data.model,
+            src: text,
+            dst: data.translation,
+            ms: `${data.infer_ms}ms`
+          });
+        }
+      } catch (err) {
+        if (ver === p.reqVersion) {
+          p.metaEl.textContent = `错误: ${err.message}`;
+          showToast(`翻译失败: ${err.message}`);
+        }
+      } finally {
+        p.inFlight = false;
+        p.btnEl.disabled = false;
+        p.btnEl.textContent = "翻译";
+        refreshStatus();
+      }
+    }
+
+    function clearPane(key) {
+      const p = panes[key];
+      p.reqVersion += 1;
+      p.plainOutput = "";
+      p.inEl.value = "";
+      p.outEl.textContent = p.placeholder;
+      p.outEl.classList.add("empty");
+      p.copyEl.disabled = true;
+      p.copyEl.textContent = "复制";
+      p.copyEl.classList.remove("copied");
+      p.metaEl.textContent = "就绪 · 等待输入";
+      p.inEl.focus();
+    }
+
+    async function copyOutput(key) {
+      const p = panes[key];
+      if (p.outEl.classList.contains("empty") || !p.plainOutput) {
+        showToast("当前没有可复制的译文");
+        return;
+      }
+      const ok = await copyText(p.plainOutput);
+      if (!ok) return;
+      p.copyEl.textContent = "✓ 已复制";
+      p.copyEl.classList.add("copied");
+      clearTimeout(p.copyEl._t);
+      p.copyEl._t = setTimeout(() => {
+        p.copyEl.textContent = "复制";
+        p.copyEl.classList.remove("copied");
+      }, 1500);
+    }
+
+    async function copyText(str) {
+      try {
+        await navigator.clipboard.writeText(str);
+        showToast("已复制到剪贴板");
+        return true;
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = str;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        try {
+          ta.select();
+          const ok = document.execCommand("copy");
+          if (ok) {
+            showToast("已复制到剪贴板");
+            return true;
+          }
+          showToast("复制失败，请手动复制");
+          return false;
+        } catch {
+          showToast("复制失败，请手动复制");
+          return false;
+        } finally {
+          ta.remove();
+        }
+      }
+    }
+
+    function pushHistory(entry) {
+      historyItems.unshift(entry);
+      if (historyItems.length > 20) historyItems.pop();
+      renderHistory();
+    }
+
+    function clearHistory() {
+      historyItems = [];
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      if (!historyItems.length) {
+        list.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;">暂无翻译记录</div>`;
+        return;
+      }
+      list.innerHTML = "";
+      historyItems.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+        row.onclick = () => copyText(item.dst);
+        row.innerHTML = `
+          <span style="font-family:var(--mono);color:var(--accent);font-weight:700;">#${item.seq}</span>
+          <span style="font-family:var(--mono);">${escapeHtml(item.dir)}</span>
+          <span style="font-family:var(--mono);color:var(--text-muted);">${String(item.model).toUpperCase()}</span>
+          <span class="truncate hide-sm" title="${escapeHtml(item.src)}">${escapeHtml(item.src)}</span>
+          <span class="truncate" title="${escapeHtml(item.dst)}">${escapeHtml(item.dst)}</span>
+          <span class="hide-sm" style="font-family:var(--mono);text-align:right;color:var(--text-muted);">${item.ms}</span>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${Math.floor(s / 60)}分${s % 60}秒`;
+    }
+
+    let countdownTimer = null;
+    let unloadDeadlineMs = null;
+
+    function stopCountdown() {
+      if (countdownTimer !== null) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      unloadDeadlineMs = null;
+    }
+
+    function startCountdown(seconds) {
+      stopCountdown();
+      // 额外加 300ms 缓冲，确保倒计时归零后发出的唯一一次 GET /status 命中后端卸载判定
+      unloadDeadlineMs = Date.now() + Math.max(0, seconds) * 1000 + 300;
+      const el = document.getElementById("stUnload");
+
+      const tick = () => {
+        if (unloadDeadlineMs === null) return;
+        const remainMs = unloadDeadlineMs - Date.now();
+        if (remainMs <= 0) {
+          stopCountdown();
+          el.textContent = "0分0秒";
+          refreshStatus();
+          return;
+        }
+        el.textContent = formatDuration(Math.ceil((remainMs - 300) / 1000));
+      };
+
+      tick();
+      if (unloadDeadlineMs !== null) {
+        countdownTimer = setInterval(tick, 1000);
+      }
+    }
+
+    async function refreshStatus() {
+      const reqSeq = ++statusReqSeq;
+      try {
+        const res = await fetch("/status");
+        if (!res.ok) return;
+        const st = await res.json();
+        if (reqSeq !== statusReqSeq) return;
+        lastStatus = st;
+
+        const dot = document.getElementById("stDot");
+        dot.className = "dot " + (st.state || "unloaded");
+
+        const stateLabel = { ready: "已就绪", loading: "加载中", unloaded: "已卸载(休眠)" }[st.state] || st.state;
+        document.getElementById("stState").textContent = stateLabel;
+        document.getElementById("stModel").textContent = `${(st.current_model || "无").toUpperCase()} / ${(st.default_model || "q4").toUpperCase()}`;
+        document.getElementById("stVram").textContent = st.vram_used_mib != null ? `${st.vram_used_mib} MiB` : "N/A";
+        document.getElementById("stQueue").textContent = `${st.in_flight} / ${st.queue_depth} / ${st.slots}`;
+        document.getElementById("stSeq").textContent = `${st.total_completed} / #${st.next_seq}`;
+
+        const unloadEl = document.getElementById("stUnload");
+        if (st.state === "ready" && st.unload_in_seconds != null && st.unload_in_seconds > 0) {
+          startCountdown(st.unload_in_seconds);
+        } else {
+          stopCountdown();
+          unloadEl.textContent = st.idle_timeout_seconds === 0 ? "已禁用" : "--";
+        }
+
+        if (!modelInitialized && (st.current_model || st.default_model)) {
+          selectedModel = st.current_model || st.default_model;
+          modelInitialized = true;
+        }
+        if (!idleInputDirty && typeof st.idle_timeout_seconds === "number") {
+          document.getElementById("idleInput").value = Math.round(st.idle_timeout_seconds / 60);
+        }
+        syncControlButtons();
+      } catch {
+        if (reqSeq !== statusReqSeq) return;
+        stopCountdown();
+        document.getElementById("stState").textContent = "离线";
+        document.getElementById("stDot").className = "dot unloaded";
+        syncControlButtons();
+      }
+    }
+
+    document.getElementById("idleInput").addEventListener("input", () => { idleInputDirty = true; });
+    document.getElementById("confirmModal").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closeConfirmModal(false);
+    });
+
+    // 绑定输入框焦点与 Enter / Shift+Enter / Tab / Esc 快捷键
+    Object.entries(panes).forEach(([key, p]) => {
+      p.paneEl.addEventListener("focusin", () => setFocusedPane(key));
+      p.inEl.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (document.getElementById("confirmModal").classList.contains("open")) {
+          e.preventDefault();
+          return;
+        }
+        if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          e.preventDefault();
+          runTranslate(key);
+        } else if (e.key === "Tab" && !e.shiftKey) {
+          e.preventDefault();
+          const other = key === "left" ? "right" : "left";
+          panes[other].inEl.focus();
+          panes[other].inEl.select();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          clearPane(key);
+        }
+      });
+    });
+
+    // 全局快捷键与弹窗键盘支持
+    document.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
+      if (document.getElementById("confirmModal").classList.contains("open")) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeConfirmModal(false);
+        } else if (e.key === "Enter") {
+          const activeTag = document.activeElement ? document.activeElement.tagName : "";
+          if (activeTag !== "BUTTON") {
+            e.preventDefault();
+            closeConfirmModal(true);
+          }
+        }
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === "1") {
+        e.preventDefault();
+        requestSwitchModel("q4");
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === "2") {
+        e.preventDefault();
+        requestSwitchModel("q8");
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "c" || e.key === "C")) {
+        e.preventDefault();
+        copyOutput(activePane);
+      }
+    });
+
+    // 初始化（仅加载时拉取一次状态，不开启周期性轮询）
+    initLanguageSelects();
+    setFocusedPane("left");
+    panes.left.inEl.focus();
+    refreshStatus();
+  </script>
+</body>
+</html>
